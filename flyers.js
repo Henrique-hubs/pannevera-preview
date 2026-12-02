@@ -1,24 +1,116 @@
 const grid = document.querySelector('#flyers');
-const isPreview = document.body.dataset.source === 'static';
+const note = document.querySelector('#offer-note');
 const viewer = document.querySelector('#viewer');
 const viewerImage = document.querySelector('#viewer-image');
 const viewerTitle = document.querySelector('#viewer-title');
 const viewerDate = document.querySelector('#viewer-date');
 const viewerOpen = document.querySelector('#viewer-open');
-if (isPreview) document.querySelector('.admin-link')?.remove();
+const isPreview = document.body.dataset.source === 'static';
 
-function displayDate(date){const [year,month,day]=date.split('-');return `${day}/${month}/${year}`}
-function emptyState(title,description){const wrap=document.createElement('div');wrap.className='empty-flyers';const icon=document.createElement('span');icon.className='empty-icon';icon.setAttribute('aria-hidden','true');const info=document.createElement('div');const heading=document.createElement('strong');heading.textContent=title;const copy=document.createElement('p');copy.textContent=description;info.append(heading,copy);wrap.append(icon,info);return wrap}
-function openImage(item,url){viewerTitle.textContent=item.title;viewerDate.textContent=`Válido de ${displayDate(item.start)} a ${displayDate(item.end)}`;viewerImage.src=url;viewerImage.alt=`Encarte ${item.title}`;viewerOpen.href=url;if(typeof viewer.showModal==='function')viewer.showModal();else window.open(url,'_blank','noopener,noreferrer')}
-function makeCard(item){
-  if(!item||typeof item.title!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(item.start)||!/^\d{4}-\d{2}-\d{2}$/.test(item.end)||!['image','pdf'].includes(item.kind)||typeof item.url!=='string')return null;
-  let url;try{url=new URL(item.url,location.href);if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol))return null}catch{return null}
-  const card=document.createElement('article');card.className='flyer-card';const cover=document.createElement(item.kind==='pdf'?'a':'button');cover.className='flyer-cover';
-  if(item.kind==='pdf'){cover.href=url.href;cover.target='_blank';cover.rel='noopener noreferrer';cover.setAttribute('aria-label',`Abrir ${item.title} em PDF`);const icon=document.createElement('span');icon.className='pdf-symbol';icon.textContent='PDF';cover.append(icon)}
-  else{cover.type='button';cover.setAttribute('aria-label',`Abrir ${item.title}`);const image=document.createElement('img');image.src=url.href;image.alt='';image.loading='lazy';cover.append(image);cover.addEventListener('click',()=>openImage(item,url.href))}
-  const content=document.createElement('div');content.className='flyer-content';const title=document.createElement('h3');title.textContent=item.title;const date=document.createElement('div');date.className='flyer-date';date.textContent=`Válido de ${displayDate(item.start)} a ${displayDate(item.end)}`;
-  const action=document.createElement(item.kind==='pdf'?'a':'button');action.className='flyer-open';action.textContent=item.kind==='pdf'?'Abrir encarte em PDF':'Ver encarte';if(item.kind==='pdf'){action.href=url.href;action.target='_blank';action.rel='noopener noreferrer';action.style.display='block';action.style.textAlign='center'}else{action.type='button';action.addEventListener('click',()=>openImage(item,url.href))}content.append(title,date,action);card.append(cover,content);return card;
+function formatDate(date) {
+  return date.split('-').reverse().join('/');
 }
-document.querySelector('#close-viewer').addEventListener('click',()=>viewer.close());
-viewer.addEventListener('click',event=>{if(event.target===viewer)viewer.close()});
-fetch(isPreview?'./flyers.json':'/api/flyers').then(response=>{if(!response.ok)throw Error();return response.json()}).then(data=>{grid.replaceChildren();const entries=Array.isArray(data)?data.map(makeCard).filter(Boolean):[];if(entries.length)grid.append(...entries);else grid.append(emptyState('Os próximos encartes estão chegando','Assim que estiverem disponíveis, você poderá conferi-los aqui.'))}).catch(()=>{grid.replaceChildren(emptyState('Não foi possível carregar os encartes','Tente novamente em alguns instantes.'))});
+
+function setStatus(title, description) {
+  const message = document.createElement('div');
+  message.className = 'empty-flyers';
+  const icon = document.createElement('span');
+  icon.className = 'doc-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  const copy = document.createElement('div');
+  const heading = document.createElement('strong');
+  heading.textContent = title;
+  const detail = document.createElement('p');
+  detail.textContent = description;
+  copy.append(heading, detail);
+  message.append(icon, copy);
+  grid.textContent = '';
+  grid.append(message);
+}
+
+function showImage(item, url, validity) {
+  viewerTitle.textContent = item.title;
+  viewerDate.textContent = validity;
+  viewerImage.alt = item.title;
+  viewerOpen.href = url;
+  viewerImage.src = url;
+  viewer.showModal();
+}
+
+function flyerCard(item) {
+  if (!item || typeof item.title !== 'string' || typeof item.url !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(item.start) || !/^\d{4}-\d{2}-\d{2}$/.test(item.end) ||
+      (item.kind !== 'image' && item.kind !== 'pdf')) return null;
+
+  let url;
+  try { url = new URL(item.url, location.href); }
+  catch { return null; }
+  if (url.origin !== location.origin || !/^https?:$/.test(url.protocol)) return null;
+
+  const isPdf = item.kind === 'pdf';
+  const validity = 'Válido de ' + formatDate(item.start) + ' a ' + formatDate(item.end);
+  const card = document.createElement('article');
+  card.className = 'flyer-card';
+
+  const link = document.createElement('a');
+  link.className = 'flyer-open';
+  link.href = url.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+
+  const icon = document.createElement('span');
+  icon.className = isPdf ? 'doc-icon pdf' : 'doc-icon';
+  icon.setAttribute('aria-hidden', 'true');
+  if (isPdf) icon.textContent = 'PDF';
+
+  const meta = document.createElement('span');
+  meta.className = 'flyer-meta';
+  const title = document.createElement('strong');
+  title.textContent = item.title;
+  const date = document.createElement('small');
+  date.textContent = validity;
+  meta.append(title, date);
+
+  const action = document.createElement('span');
+  action.className = 'flyer-action';
+  action.textContent = isPdf ? 'Abrir PDF' : 'Ver encarte';
+  link.append(icon, meta, action);
+  if (!isPdf && typeof viewer.showModal === 'function') {
+    link.addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showImage(item, url.href, validity);
+    });
+  }
+  card.append(link);
+  return card;
+}
+
+viewer.addEventListener('click', event => {
+  if (event.target !== viewer) return;
+  const box = viewer.getBoundingClientRect();
+  if (event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom) viewer.close();
+});
+viewer.addEventListener('close', () => viewerImage.removeAttribute('src'));
+
+async function loadFlyers() {
+  try {
+    const response = await fetch(isPreview ? './flyers.json' : '/api/flyers');
+    if (!response.ok) throw new Error('Falha ao carregar os encartes.');
+    const items = await response.json();
+    if (!Array.isArray(items)) throw new Error('Resposta inesperada.');
+    const cards = items.map(flyerCard).filter(Boolean);
+    if (cards.length === 0) {
+      setStatus('Nenhum encarte em vigor', 'Volte em breve para conferir as próximas ofertas.');
+      return;
+    }
+    grid.textContent = '';
+    grid.append(...cards);
+    note.hidden = false;
+  } catch {
+    setStatus('Não foi possível carregar os encartes', 'Atualize a página para tentar novamente.');
+  }
+}
+
+loadFlyers();
