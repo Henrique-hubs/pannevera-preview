@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#af3337">
   <title>Pannevera | Encartes de ofertas</title>
   <link rel="icon" type="image/png" href="./logo.png">
-  <link rel="stylesheet" href="./vitrine.css?v=2">
+  <link rel="stylesheet" href="./vitrine.css?v=3">
   <script src="./flyers.js?v=2" defer></script>
 </head>
 <body data-source="static">
@@ -24,22 +24,29 @@
   </header>
 
   <main>
-    <section class="editions" id="encartes" aria-labelledby="page-title">
-      <div class="container editions-inner">
-        <div class="editions-copy">
-          <p class="district">Boa Vista, Maracanaú</p>
-          <h1 id="page-title">Encartes de <br><em>ofertas.</em></h1>
-          <p>Consulte as ofertas da loja e planeje suas compras antes de sair de casa.</p>
-        </div>
+    <section class="container campaign" id="ofertas" aria-labelledby="page-title">
+      <picture class="campaign-photo">
+        <source media="(max-width: 690px)" srcset="./banner-768.webp" type="image/webp">
+        <source srcset="./banner-1280.webp" type="image/webp">
+        <img src="./banner-768.jpg" width="768" height="384" alt="" fetchpriority="high">
+      </picture>
+      <div class="campaign-copy">
+        <p class="district">Seu mercado, todo dia</p>
+        <h1 id="page-title">Tem coisa boa<br> na <em>Pannevera!</em></h1>
+        <p>Confira os encartes de ofertas da sua loja em Maracanaú.</p>
+        <a class="action campaign-action" href="#encartes">Confira as ofertas</a>
+      </div>
+    </section>
+
+    <section class="container editions" id="encartes" aria-labelledby="editions-title">
         <div class="offer-board">
-          <h2>Encartes disponíveis</h2>
+          <h2 id="editions-title">Encartes disponíveis</h2>
           <div id="flyers" role="status">
             <p class="flyer-status">Carregando encartes…</p>
           </div>
           <p class="offer-note" id="offer-note" hidden>Confira os preços, a validade e as condições no encarte.</p>
           <noscript><p class="offer-note">Ative o JavaScript no navegador para consultar os encartes.</p></noscript>
         </div>
-      </div>
     </section>
 
     <section class="container store" id="localizacao" aria-labelledby="store-title">
